@@ -24,3 +24,84 @@ footer{background:var(--green);color:white;padding:55px 0 25px;margin-top:70px}f
 @media(max-width:800px){.site-header{top:8px}.menu{display:flex}nav{display:none;position:absolute;top:58px;left:0;right:0;background:#f8f9f2;padding:18px;border:1px solid #e0e6dd;border-radius:18px;flex-direction:column;align-items:stretch;gap:2px;box-shadow:0 16px 30px #0002;max-height:75vh;overflow:auto}nav.open{display:flex}nav a{padding:12px 10px;border-bottom:1px solid #e9ece5;font-size:13px}.hero{min-height:590px;padding:30px 24px;margin-top:10px}.cards{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr;gap:20px}.split img{height:300px}.section-head{display:block}.info-grid{grid-template-columns:1fr}footer .footgrid{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.wrap{width:calc(100% - 32px)}.cards{grid-template-columns:1fr}.hero{min-height:570px;padding:24px 20px}.hero h1{font-size:49px}.hero p{font-size:13px}.site-header{width:calc(100% - 20px)}section{padding:45px 0}.page-hero{padding:75px 0 35px}.dark-panel{padding:28px 22px}footer .footgrid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+/* FIX MOBILE MENU BUTTON */
+
+.menu {
+  display: none;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  border: none;
+  border-radius: 50%;
+  background: #0c3d30;
+  color: #ffffff;
+  font-size: 30px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2001;
+  transition: transform 0.3s ease;
+}
+
+.menu:active {
+  transform: scale(0.88);
+}
+
+.site-nav {
+  transition: all 0.3s ease;
+}
+
+@media (max-width: 800px) {
+
+  .site-header {
+    position: sticky;
+    top: 8px;
+    z-index: 2000;
+  }
+
+  .menu {
+    display: flex;
+  }
+
+  .site-nav {
+    display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    right: 0;
+    width: 100%;
+    padding: 15px;
+    background: #f8f9f2;
+    border: 1px solid #dfe5d9;
+    border-radius: 20px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    max-height: 75vh;
+    overflow-y: auto;
+    box-shadow: 0 15px 35px #0002;
+    z-index: 2000;
+  }
+
+  .site-nav.open {
+    display: flex;
+  }
+
+  .site-nav a {
+    display: block;
+    padding: 15px;
+    font-size: 15px;
+    border-bottom: 1px solid #e5e9e1;
+  }
+}
+
+@media (min-width: 801px) {
+  .menu {
+    display: none;
+  }
+
+  .site-nav {
+    display: flex;
+  }
+}
