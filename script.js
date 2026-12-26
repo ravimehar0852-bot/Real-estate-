@@ -1,149 +1,180 @@
 
+/* ==================================
+   FDR REALTY - PROPERTY MATCH WIZARD
+================================== */
+
 document.addEventListener("DOMContentLoaded", function () {
 
-  // MOBILE MENU
-  const menuBtn = document.querySelector(".menu");
-  const siteNav = document.querySelector(".site-nav");
+  const form = document.getElementById("propertyMatchForm");
 
-  if (menuBtn && siteNav) {
+  if (!form) return;
 
-    function openMenu() {
-      siteNav.classList.add("open");
-      menuBtn.classList.add("active");
-      menuBtn.setAttribute("aria-expanded", "true");
-      menuBtn.innerHTML = "&times;";
-      document.body.classList.add("menu-open");
+  const steps = form.querySelectorAll(".wizard-step");
+  const stepLabels = document.querySelectorAll(".wizard-steps span");
+
+  const nextBtn = document.getElementById("wizardNext");
+  const backBtn = document.getElementById("wizardBack");
+  const count = document.getElementById("wizardCount");
+  const error = document.getElementById("wizardError");
+  const review = document.getElementById("matchReview");
+  const sendBtn = document.getElementById("sendMatch");
+
+  let currentStep = 0;
+
+  const totalSteps = steps.length;
+
+  function showStep(index) {
+
+    steps.forEach((step, i) => {
+      step.classList.toggle("active", i === index);
+    });
+
+    stepLabels.forEach((label, i) => {
+      label.classList.toggle("current", i === index);
+    });
+
+    currentStep = index;
+
+    count.textContent =
+      String(index + 1).padStart(2, "0") +
+      " / " +
+      String(totalSteps).padStart(2, "0");
+
+    backBtn.disabled = index === 0;
+
+    nextBtn.style.display =
+      index === totalSteps - 1 ? "none" : "inline-block";
+
+    error.textContent = "";
+
+    if (index === 6) {
+      createReview();
     }
-
-    function closeMenu() {
-      siteNav.classList.remove("open");
-      menuBtn.classList.remove("active");
-      menuBtn.setAttribute("aria-expanded", "false");
-      menuBtn.innerHTML = "&#9776;";
-      document.body.classList.remove("menu-open");
-    }
-
-    menuBtn.addEventListener("click", function (event) {
-      event.preventDefault();
-      event.stopPropagation();
-
-      if (siteNav.classList.contains("open")) {
-        closeMenu();
-      } else {
-        openMenu();
-      }
-    });
-
-    // Close after clicking a menu link
-    siteNav.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", closeMenu);
-    });
-
-    // Close when clicking outside
-    document.addEventListener("click", function (event) {
-      if (
-        !siteNav.contains(event.target) &&
-        !menuBtn.contains(event.target)
-      ) {
-        closeMenu();
-      }
-    });
-
-    // Close with Escape key
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") {
-        closeMenu();
-      }
-    });
-
-    // Close when switching to desktop
-    window.addEventListener("resize", function () {
-      if (window.innerWidth > 800) {
-        closeMenu();
-      }
-    });
   }
 
-  // SCROLL REVEAL ANIMATION
-  const revealTargets = document.querySelectorAll(
-    "section, .property, .page-hero, .dark-panel, .split img"
-  );
+  function validateStep() {
 
-  if ("IntersectionObserver" in window) {
-    const revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12 });
+    const activeStep = steps[currentStep];
 
-    revealTargets.forEach(function (element) {
-      element.classList.add("reveal");
-      revealObserver.observe(element);
+    const radioGroups = {};
+
+    activeStep.querySelectorAll(
+      'input[type="radio"]'
+    ).forEach(input => {
+      radioGroups[input.name] = true;
     });
-  } else {
-    revealTargets.forEach(function (element) {
-      element.classList.add("visible");
-    });
-  }
 
-  // SCROLL ZOOM EFFECT
-  const zoomTargets = document.querySelectorAll(".hero, .split img");
+    for (const name of Object.keys(radioGroups)) {
 
-  if ("IntersectionObserver" in window) {
-    const zoomObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("zoom-visible");
-        }
-      });
-    }, { threshold: 0.15 });
-
-    zoomTargets.forEach(function (element) {
-      element.classList.add("zoom-on-scroll");
-      zoomObserver.observe(element);
-    });
-  }
-
-  // SAVE PROPERTY BUTTONS
-  document.querySelectorAll("[data-save]").forEach(function (button) {
-    const key = button.dataset.save;
-    let saved = [];
-
-    try {
-      saved = JSON.parse(
-        localStorage.getItem("fdrSavedHomes") || "[]"
+      const selected = activeStep.querySelector(
+        'input[name="' + name + '"]:checked'
       );
-    } catch (error) {}
 
-    button.textContent = saved.includes(key) ? "♥ Saved" : "♡ Save";
-
-    button.addEventListener("click", function () {
-      try {
-        let items = JSON.parse(
-          localStorage.getItem("fdrSavedHomes") || "[]"
-        );
-
-        if (items.includes(key)) {
-          items = items.filter(function (item) {
-            return item !== key;
-          });
-        } else {
-          items.push(key);
-        }
-
-        localStorage.setItem("fdrSavedHomes", JSON.stringify(items));
-
-        button.textContent = items.includes(key)
-          ? "♥ Saved"
-          : "♡ Save";
-
-      } catch (error) {
-        button.textContent = "Saved";
+      if (!selected) {
+        error.textContent = "Please select an option to continue.";
+        return false;
       }
+    }
+
+    error.textContent = "";
+    return true;
+  }
+
+  function getValue(name) {
+
+    const selected = form.querySelector(
+      'input[name="' + name + '"]:checked'
+    );
+
+    return selected ? selected.value : "Not selected";
+  }
+
+  function createReview() {
+
+    const details = [
+      ["Home Type", getValue("homeType")],
+      ["Location", getValue("location")],
+      ["Budget", getValue("budget")],
+      ["Property Size", getValue("size")],
+      ["Lifestyle", getValue("lifestyle")]
+    ];
+
+    const selectedDetails = [
+      ...form.querySelectorAll(
+        'input[name="details"]:checked'
+      )
+    ].map(input => input.value);
+
+    details.push([
+      "Additional Details",
+      selectedDetails.length
+        ? selectedDetails.join(", ")
+        : "None selected"
+    ]);
+
+    review.replaceChildren();
+
+    details.forEach(([heading, value]) => {
+
+      const item = document.createElement("div");
+
+      const strong = document.createElement("strong");
+      strong.textContent = heading + ": ";
+
+      item.appendChild(strong);
+      item.appendChild(document.createTextNode(value));
+
+      review.appendChild(item);
     });
+  }
+
+  nextBtn.addEventListener("click", function () {
+
+    if (!validateStep()) return;
+
+    if (currentStep < totalSteps - 1) {
+      showStep(currentStep + 1);
+    }
+
   });
+
+  backBtn.addEventListener("click", function () {
+
+    if (currentStep > 0) {
+      showStep(currentStep - 1);
+    }
+
+  });
+
+  sendBtn.addEventListener("click", function () {
+
+    const phone = "919649609236";
+
+    const selectedDetails = [
+      "Home Type: " + getValue("homeType"),
+      "Location: " + getValue("location"),
+      "Budget: " + getValue("budget"),
+      "Size: " + getValue("size"),
+      "Lifestyle: " + getValue("lifestyle"),
+      "Additional Details: " +
+        [...form.querySelectorAll(
+          'input[name="details"]:checked'
+        )].map(input => input.value).join(", ")
+    ];
+
+    const message =
+      "Hello FDR Realty!\n\n" +
+      "I am interested in finding a property.\n\n" +
+      selectedDetails.join("\n");
+
+    const whatsappURL =
+      "https://wa.me/" + phone +
+      "?text=" + encodeURIComponent(message);
+
+    window.open(whatsappURL, "_blank");
+
+  });
+
+  showStep(0);
 
 });
