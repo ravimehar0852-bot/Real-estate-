@@ -1,180 +1,390 @@
 
-/* ==================================
-   FDR REALTY - PROPERTY MATCH WIZARD
-================================== */
+/* ==========================================
+   FDR REALTY - COMPLETE WEBSITE JAVASCRIPT
+========================================== */
 
 document.addEventListener("DOMContentLoaded", function () {
 
-  const form = document.getElementById("propertyMatchForm");
+  /* ==========================================
+     1. MOBILE MENU
+  ========================================== */
 
-  if (!form) return;
+  const menuBtn = document.querySelector(".menu");
+  const siteNav = document.querySelector("#siteNav");
 
-  const steps = form.querySelectorAll(".wizard-step");
-  const stepLabels = document.querySelectorAll(".wizard-steps span");
+  if (menuBtn && siteNav) {
 
-  const nextBtn = document.getElementById("wizardNext");
-  const backBtn = document.getElementById("wizardBack");
-  const count = document.getElementById("wizardCount");
-  const error = document.getElementById("wizardError");
-  const review = document.getElementById("matchReview");
-  const sendBtn = document.getElementById("sendMatch");
+    menuBtn.addEventListener("click", function () {
 
-  let currentStep = 0;
+      const isOpen = siteNav.classList.toggle("open");
 
-  const totalSteps = steps.length;
+      menuBtn.setAttribute("aria-expanded", isOpen);
 
-  function showStep(index) {
+      menuBtn.innerHTML = isOpen ? "&times;" : "&#9776;";
 
-    steps.forEach((step, i) => {
-      step.classList.toggle("active", i === index);
     });
 
-    stepLabels.forEach((label, i) => {
-      label.classList.toggle("current", i === index);
+    siteNav.querySelectorAll("a").forEach(link => {
+
+      link.addEventListener("click", function () {
+        siteNav.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+        menuBtn.innerHTML = "&#9776;";
+      });
+
     });
 
-    currentStep = index;
+    document.addEventListener("click", function (event) {
 
-    count.textContent =
-      String(index + 1).padStart(2, "0") +
-      " / " +
-      String(totalSteps).padStart(2, "0");
+      if (
+        !menuBtn.contains(event.target) &&
+        !siteNav.contains(event.target)
+      ) {
+        siteNav.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+        menuBtn.innerHTML = "&#9776;";
+      }
 
-    backBtn.disabled = index === 0;
+    });
 
-    nextBtn.style.display =
-      index === totalSteps - 1 ? "none" : "inline-block";
+    document.addEventListener("keydown", function (event) {
 
-    error.textContent = "";
+      if (event.key === "Escape") {
+        siteNav.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+        menuBtn.innerHTML = "&#9776;";
+      }
 
-    if (index === 6) {
-      createReview();
-    }
+    });
+
   }
 
-  function validateStep() {
 
-    const activeStep = steps[currentStep];
+  /* ==========================================
+     2. PROPERTY MATCH WIZARD
+  ========================================== */
 
-    const radioGroups = {};
+  const form = document.getElementById("propertyMatchForm");
 
-    activeStep.querySelectorAll(
-      'input[type="radio"]'
-    ).forEach(input => {
-      radioGroups[input.name] = true;
-    });
+  if (form) {
 
-    for (const name of Object.keys(radioGroups)) {
+    const steps = form.querySelectorAll(".wizard-step");
 
-      const selected = activeStep.querySelector(
+    const labels = document.querySelectorAll(
+      ".wizard-steps span"
+    );
+
+    const nextBtn = document.getElementById("wizardNext");
+    const backBtn = document.getElementById("wizardBack");
+    const count = document.getElementById("wizardCount");
+    const error = document.getElementById("wizardError");
+    const review = document.getElementById("matchReview");
+    const sendBtn = document.getElementById("sendMatch");
+
+    let currentStep = 0;
+
+    const totalSteps = steps.length;
+
+    function showStep(index) {
+
+      steps.forEach((step, i) => {
+        step.classList.toggle("active", i === index);
+      });
+
+      labels.forEach((label, i) => {
+        label.classList.toggle("current", i === index);
+      });
+
+      currentStep = index;
+
+      if (count) {
+        count.textContent =
+          String(index + 1).padStart(2, "0") +
+          " / " +
+          String(totalSteps).padStart(2, "0");
+      }
+
+      if (backBtn) {
+        backBtn.disabled = index === 0;
+      }
+
+      if (nextBtn) {
+        nextBtn.style.display =
+          index === totalSteps - 1 ? "none" : "inline-block";
+      }
+
+      if (error) error.textContent = "";
+
+      if (index === 6) {
+        createReview();
+      }
+
+      form.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+      });
+
+    }
+
+
+    function validateStep() {
+
+      const activeStep = steps[currentStep];
+
+      const radioNames = [
+        ...new Set(
+          [...activeStep.querySelectorAll(
+            'input[type="radio"]'
+          )].map(input => input.name)
+        )
+      ];
+
+      for (const name of radioNames) {
+
+        const selected = activeStep.querySelector(
+          'input[name="' + name + '"]:checked'
+        );
+
+        if (!selected) {
+          error.textContent = "Please select an option first.";
+          return false;
+        }
+
+      }
+
+      return true;
+
+    }
+
+
+    function getValue(name) {
+
+      const selected = form.querySelector(
         'input[name="' + name + '"]:checked'
       );
 
-      if (!selected) {
-        error.textContent = "Please select an option to continue.";
-        return false;
-      }
+      return selected ? selected.value : "Not selected";
+
     }
 
-    error.textContent = "";
-    return true;
+
+    function getAdditionalDetails() {
+
+      return [
+        ...form.querySelectorAll(
+          'input[name="details"]:checked'
+        )
+      ].map(input => input.value);
+
+    }
+
+
+    function createReview() {
+
+      if (!review) return;
+
+      const data = [
+        ["Home Type", getValue("homeType")],
+        ["Location", getValue("location")],
+        ["Budget", getValue("budget")],
+        ["Property Size", getValue("size")],
+        ["Lifestyle", getValue("lifestyle")],
+        [
+          "Additional Details",
+          getAdditionalDetails().join(", ") || "None selected"
+        ]
+      ];
+
+      review.replaceChildren();
+
+      data.forEach(([heading, value]) => {
+
+        const item = document.createElement("div");
+
+        const strong = document.createElement("strong");
+
+        strong.textContent = heading + ": ";
+
+        item.appendChild(strong);
+
+        item.appendChild(
+          document.createTextNode(value)
+        );
+
+        review.appendChild(item);
+
+      });
+
+    }
+
+
+    if (nextBtn) {
+
+      nextBtn.addEventListener("click", function () {
+
+        if (!validateStep()) return;
+
+        if (currentStep < totalSteps - 1) {
+          showStep(currentStep + 1);
+        }
+
+      });
+
+    }
+
+
+    if (backBtn) {
+
+      backBtn.addEventListener("click", function () {
+
+        if (currentStep > 0) {
+          showStep(currentStep - 1);
+        }
+
+      });
+
+    }
+
+
+    if (sendBtn) {
+
+      sendBtn.addEventListener("click", function () {
+
+        const phone = "919649609236";
+
+        const details = [
+          "Home Type: " + getValue("homeType"),
+          "Location: " + getValue("location"),
+          "Budget: " + getValue("budget"),
+          "Size: " + getValue("size"),
+          "Lifestyle: " + getValue("lifestyle"),
+          "Additional Details: " +
+            (getAdditionalDetails().join(", ") || "None")
+        ];
+
+        const message =
+          "Hello FDR Realty!\n\n" +
+          "I want to find a property.\n\n" +
+          details.join("\n");
+
+        const url =
+          "https://wa.me/" + phone +
+          "?text=" + encodeURIComponent(message);
+
+        window.open(url, "_blank");
+
+      });
+
+    }
+
+    showStep(0);
+
   }
 
-  function getValue(name) {
 
-    const selected = form.querySelector(
-      'input[name="' + name + '"]:checked'
+  /* ==========================================
+     3. BUTTON ANIMATIONS
+  ========================================== */
+
+  document.querySelectorAll("button").forEach(button => {
+
+    button.addEventListener("pointerdown", function () {
+      button.style.transform = "scale(0.96)";
+    });
+
+    ["pointerup", "pointerleave", "pointercancel"].forEach(event => {
+
+      button.addEventListener(event, function () {
+        button.style.transform = "";
+      });
+
+    });
+
+  });
+
+
+  /* ==========================================
+     4. SCROLL REVEAL / ZOOM
+  ========================================== */
+
+  const revealElements = document.querySelectorAll(
+    "section, .property-card, .feature-card, .location-card"
+  );
+
+  if ("IntersectionObserver" in window) {
+
+    const observer = new IntersectionObserver(
+      function (entries) {
+
+        entries.forEach(entry => {
+
+          if (entry.isIntersecting) {
+
+            entry.target.classList.add("scroll-visible");
+
+            observer.unobserve(entry.target);
+
+          }
+
+        });
+
+      },
+      {
+        threshold: 0.12
+      }
     );
 
-    return selected ? selected.value : "Not selected";
-  }
+    revealElements.forEach(element => {
 
-  function createReview() {
+      element.classList.add("scroll-reveal");
 
-    const details = [
-      ["Home Type", getValue("homeType")],
-      ["Location", getValue("location")],
-      ["Budget", getValue("budget")],
-      ["Property Size", getValue("size")],
-      ["Lifestyle", getValue("lifestyle")]
-    ];
+      observer.observe(element);
 
-    const selectedDetails = [
-      ...form.querySelectorAll(
-        'input[name="details"]:checked'
-      )
-    ].map(input => input.value);
-
-    details.push([
-      "Additional Details",
-      selectedDetails.length
-        ? selectedDetails.join(", ")
-        : "None selected"
-    ]);
-
-    review.replaceChildren();
-
-    details.forEach(([heading, value]) => {
-
-      const item = document.createElement("div");
-
-      const strong = document.createElement("strong");
-      strong.textContent = heading + ": ";
-
-      item.appendChild(strong);
-      item.appendChild(document.createTextNode(value));
-
-      review.appendChild(item);
     });
+
+  } else {
+
+    revealElements.forEach(element => {
+      element.classList.add("scroll-visible");
+    });
+
   }
 
-  nextBtn.addEventListener("click", function () {
 
-    if (!validateStep()) return;
+  /* ==========================================
+     5. SMOOTH SCROLL
+  ========================================== */
 
-    if (currentStep < totalSteps - 1) {
-      showStep(currentStep + 1);
-    }
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
 
-  });
+    link.addEventListener("click", function (event) {
 
-  backBtn.addEventListener("click", function () {
+      const targetId = this.getAttribute("href");
 
-    if (currentStep > 0) {
-      showStep(currentStep - 1);
-    }
+      if (!targetId || targetId === "#") return;
 
-  });
+      const target = document.querySelector(targetId);
 
-  sendBtn.addEventListener("click", function () {
+      if (target) {
 
-    const phone = "919649609236";
+        event.preventDefault();
 
-    const selectedDetails = [
-      "Home Type: " + getValue("homeType"),
-      "Location: " + getValue("location"),
-      "Budget: " + getValue("budget"),
-      "Size: " + getValue("size"),
-      "Lifestyle: " + getValue("lifestyle"),
-      "Additional Details: " +
-        [...form.querySelectorAll(
-          'input[name="details"]:checked'
-        )].map(input => input.value).join(", ")
-    ];
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
 
-    const message =
-      "Hello FDR Realty!\n\n" +
-      "I am interested in finding a property.\n\n" +
-      selectedDetails.join("\n");
+      }
 
-    const whatsappURL =
-      "https://wa.me/" + phone +
-      "?text=" + encodeURIComponent(message);
-
-    window.open(whatsappURL, "_blank");
+    });
 
   });
 
-  showStep(0);
+
+  /* ==========================================
+     6. CONSOLE STATUS
+  ========================================== */
+
+  console.log("FDR Realty Website JavaScript Loaded Successfully!");
 
 });
