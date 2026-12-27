@@ -13,15 +13,19 @@ import * as F from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestor
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=F.getFirestore(app), $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e};
 const select=(list,v)=>{const s=el('select');list.forEach(o=>s.append(new Option(o,o)));s.value=v||list[0];return s};
-const fields={title:'Title',category:['Residential','Commercial','Agriculture','Farm House'],location:'Location',price:'Price (₹)',rate:'Price per sq. yard',area:'Area (sq. yard)',inventory:['Available','Booked','Sold'],stage:['Ready to Move','Under Development'],approval:'Approval / RERA',image:'Photo URL'};
+const fields={title:'Title',category:['Residential','Commercial','Agriculture','Farm House'],location:'Location',price:'Price (₹)',rate:'Price per sq. yard',area:'Area (sq. yard)',inventory:['Available','Booked','Sold'],stage:['Ready to Move','Under Development'],approval:'Approval / RERA',image:'Property photo'};
 for(const [k,v] of Object.entries(fields)){const x=Array.isArray(v)?select(v):el('input');if(!Array.isArray(v)){x.placeholder=v;x.required=k==='title'}x.name=k;x.setAttribute('aria-label',Array.isArray(v)?k:v);$('pf').append(x)}
+const photo=$('pform').elements.image;photo.type='file';photo.accept='image/*';
+async function shrink(file){const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();let w=Math.min(1200,img.width),q=.75,out;
+do{const c=document.createElement('canvas');c.width=w;c.height=Math.round(img.height*w/img.width);c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);w=Math.round(w*.85);q=Math.max(.5,q-.05)}while(out.length>250000);
+URL.revokeObjectURL(url);return out}
 let edit=null,leads=[],stop=[];
 const fail=e=>alert('Error: '+e.message);
 $('pform').onreset=()=>edit=null;
-$('pform').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));try{edit?await F.updateDoc(F.doc(db,'properties',edit),d):await F.addDoc(F.collection(db,'properties'),d);e.target.reset()}catch(err){fail(err)}};
+$('pform').onsubmit=async e=>{e.preventDefault();const form=e.target,id=edit,btn=form.querySelector('button'),d=Object.fromEntries(new FormData(form));delete d.image;btn.disabled=true;try{if(photo.files[0])d.image=await shrink(photo.files[0]);id?await F.updateDoc(F.doc(db,'properties',id),d):await F.addDoc(F.collection(db,'properties'),d);form.reset();alert('Property saved')}catch(err){fail(err)}btn.disabled=false};
 function props(snap){$('plist').replaceChildren(...snap.docs.map(s=>{const d=s.data(),row=el('div',`${d.title}\n${d.category} · ${d.location} · ₹${d.price} · ${d.inventory}`,'item'),a=el('button','Edit','btn'),b=el('button','Delete','btn');
-a.onclick=()=>{for(const k in fields)$('pform').elements[k].value=d[k]||'';edit=s.id;$('pform').scrollIntoView()};
-b.onclick=()=>confirm('Delete '+d.title+'?')&&F.deleteDoc(s.ref).catch(fail);row.append(el('br'),a,b);return row}))}
+a.onclick=()=>{$('pform').reset();for(const k in fields)if(k!=='image')$('pform').elements[k].value=d[k]||'';edit=s.id;$('pform').scrollIntoView()};
+b.onclick=()=>confirm('Delete '+d.title+'?')&&F.deleteDoc(s.ref).catch(fail);if(d.image){const i=el('img');i.src=d.image;i.width=120;i.style.display='block';row.append(i)}row.append(el('br'),a,b);return row}))}
 function enquiries(snap){leads=snap.docs.map(s=>({id:s.id,...s.data()}));const today=new Date().toLocaleDateString('en-CA');
 $('stats').textContent=`Total ${leads.length} · New ${leads.filter(l=>l.status==='New').length} · Booked ${leads.filter(l=>l.status==='Booked').length}`;
 $('elist').replaceChildren(...leads.map(l=>{const open=!['Booked','Lost'].includes(l.status),row=el('div',`${l.name} · ${l.phone}\n${l.createdAt?.toDate().toLocaleString('en-IN')||''}\n${l.message}`,'item'+(open&&l.followUp&&l.followUp<=today?' late':''));
