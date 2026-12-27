@@ -8,7 +8,7 @@ const same = (a, b) => !b || String(a || '').toLowerCase().includes(b.toLowerCas
 try {
   const snap = await getDocs(collection(getFirestore(initializeApp(firebaseConfig)), 'properties'));
   if (!snap.empty) {
-    const list = snap.docs.map(d => d.data()).filter(p => p.inventory !== 'Sold'
+    const list = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(p => p.inventory !== 'Sold'
       && same(p.location, q.get('location')) && same(p.category, q.get('type'))
       && (!q.get('min') || Number(p.price) >= Number(q.get('min')))
       && (!q.get('max') || (p.price && Number(p.price) <= Number(q.get('max')))));
@@ -17,8 +17,10 @@ try {
       if (p.image) { const img = el('img'); img.src = p.image; img.alt = p.title; card.append(img); }
       const link = el('a', 'Enquire ↗', 'btn dark');
       link.href = 'https://wa.me/919649609236?text=' + encodeURIComponent('I am interested in ' + p.title);
+      const view = el('a', 'View details', 'btn');
+      view.href = 'property-details.html?id=' + p.id;
       body.append(el('div', p.price ? '₹' + Number(p.price).toLocaleString('en-IN') : 'Enquire for price', 'price'), el('h3', p.title),
-        el('p', [p.location, p.category, p.area && p.area + ' sq. yard', p.inventory, p.stage, p.approval].filter(Boolean).join(' · '), 'muted'), link);
+        el('p', [p.location, p.category, p.area && p.area + ' sq. yard', p.inventory, p.stage, p.approval].filter(Boolean).join(' · '), 'muted'), view, link);
       card.append(body);
       return card;
     }));
