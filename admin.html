@@ -13,8 +13,8 @@ import * as F from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestor
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=F.getFirestore(app), $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e};
 const select=(list,v)=>{const s=el('select');list.forEach(o=>s.append(new Option(o,o)));s.value=v||list[0];return s};
-const fields={title:'Title',category:['Residential','Commercial','Agriculture','Farm House'],location:'Location',price:'Price (₹)',rate:'Price per sq. yard',area:'Area (sq. yard)',inventory:['Available','Booked','Sold'],stage:['Ready to Move','Under Development'],approval:'Approval / RERA',image:'Property photo'};
-for(const [k,v] of Object.entries(fields)){const x=Array.isArray(v)?select(v):el('input');if(!Array.isArray(v)){x.placeholder=v;x.required=k==='title'}x.name=k;x.setAttribute('aria-label',Array.isArray(v)?k:v);$('pf').append(x)}
+const fields={title:'Title',category:['Residential','Commercial','Agriculture','Farm House'],location:'Location',price:'Price (₹)',rate:'Price per sq. yard',area:'Area (sq. yard)',inventory:['Available','Booked','Sold'],stage:['Ready to Move','Under Development'],approval:'Approval / RERA',description:'Description',amenities:'Amenities (comma se alag)',nearby:'Nearby landmarks',image:'Property photo'};
+for(const [k,v] of Object.entries(fields)){const x=Array.isArray(v)?select(v):el(k==='description'?'textarea':'input');if(!Array.isArray(v)){x.placeholder=v;x.required=k==='title'}x.name=k;x.setAttribute('aria-label',Array.isArray(v)?k:v);$('pf').append(x)}
 const photo=$('pform').elements.image;photo.type='file';photo.accept='image/*';
 async function shrink(file){const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();let w=Math.min(1200,img.width),q=.75,out;
 do{const c=document.createElement('canvas');c.width=w;c.height=Math.round(img.height*w/img.width);c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);w=Math.round(w*.85);q=Math.max(.5,q-.05)}while(out.length>250000);
