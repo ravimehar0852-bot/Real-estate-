@@ -28,11 +28,17 @@ form.onsubmit = async e => {
   } catch (err) { fail(err); }
   add.disabled = false;
 };
+const due = el('p');
+backup.before(due);
+const check = () => { let last = 0; try { last = +localStorage.getItem('fdr-backup') || 0; } catch {} due.textContent = Date.now() - last > 7 * 864e5 ? '⚠️ 7 din se backup nahi liya. Abhi download karein.' : 'Backup theek hai.'; };
+check();
 backup.onclick = async () => {
   try {
     const data = {};
     for (const c of ['properties', 'projects', 'enquiries', 'bookings', 'team']) data[c] = (await F.getDocs(F.collection(db, c))).docs.map(d => ({ id: d.id, ...d.data() }));
     el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })), download: 'fdr-backup-' + new Date().toLocaleDateString('en-CA') + '.json' }).click();
+    try { localStorage.setItem('fdr-backup', Date.now()); } catch {}
+    check();
   } catch (err) { fail(err); }
 };
 let stop;
