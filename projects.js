@@ -3,12 +3,15 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { getFirestore, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const page = document.getElementById('projects-page'), home = document.querySelector('.projects');
-const card = p => el('a', { href: 'projects.html?id=' + p.id, style: `display:flex;flex-direction:column;justify-content:flex-end;min-height:280px;border-radius:20px;padding:22px;color:#fff;background:linear-gradient(transparent 30%,#092c25ee),url("${p.image || ''}") center/cover #123c30` },
+const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const link = p => '/project/' + (slug(p.name + ' ' + p.location) || 'project') + '--' + p.id;
+const wanted = location.pathname.startsWith('/project/') ? location.pathname.split('--').pop().replace(/\/$/, '') : new URLSearchParams(location.search).get('id');
+const card = p => el('a', { href: link(p), style: `display:flex;flex-direction:column;justify-content:flex-end;min-height:280px;border-radius:20px;padding:22px;color:#fff;background:linear-gradient(transparent 30%,#092c25ee),url("${p.image || ''}") center/cover #123c30` },
   el('small', { textContent: p.stage || '' }), el('h3', { textContent: p.name }), el('span', { textContent: p.location + ' · View details ↗' }));
 try {
   const snap = await getDocs(collection(getFirestore(initializeApp(firebaseConfig)), 'projects'));
   const all = snap.docs.map(d => ({ ...d.data(), id: d.id }));
-  const p = all.find(x => x.id === new URLSearchParams(location.search).get('id'));
+  const p = all.find(x => x.id === wanted);
   if (home && all.length) { home.previousElementSibling.previousElementSibling.textContent = 'Our projects'; home.replaceChildren(...all.slice(0, 4).map(card)); }
   if (page && p) await detail(p);
   else if (page) {
@@ -22,7 +25,10 @@ try {
 async function detail(p) {
   const img = (src, alt) => el('img', { src, alt, style: 'width:100%;border-radius:20px' });
   page.replaceChildren(el('h1', { textContent: p.name }), el('p', { textContent: [p.location, p.stage].filter(Boolean).join(' · ') }));
+  document.title = p.name + ', ' + p.location + ' | FDR Realty';
   if (p.image) page.append(img(p.image, p.name));
+  const photos = (await getDocs(collection(getFirestore(), 'projects', p.id, 'photos'))).docs;
+  if (photos.length) page.append(el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px' }, ...photos.map(d => img(d.data().image, p.name))));
   for (const [k, title] of [['description', 'About project'], ['highlights', 'Highlights'], ['plots', 'Plot sizes & price list'], ['amenities', 'Amenities'], ['approval', 'Approval / RERA'], ['available', 'Available plots'], ['booked', 'Booked plots'], ['sold', 'Sold plots'], ['booking', 'Booking & payment'], ['nearby', 'Nearby locations']])
     if (p[k]) page.append(el('h2', { textContent: title }), el('p', { textContent: p[k], style: 'white-space:pre-line' }));
   if (p.layout) page.append(el('h2', { textContent: 'Master plan' }), img(p.layout, 'Master plan'));
