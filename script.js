@@ -78,3 +78,20 @@
 })();
 
 ;(()=>{const n=document.querySelector('header nav a[href="about.html"]');if(n&&!document.querySelector('header nav a[href="projects.html"]')){const a=document.createElement('a');a.href='projects.html';a.textContent='Projects';n.before(a);}})();
+
+;(()=>{
+const GA_ID='G-X0QX2DVGBK';
+const PIXEL_ID=''; // client ki Meta Pixel ID yahan likhein
+const load=src=>{const s=document.createElement('script');s.async=true;s.src=src;document.head.append(s)};
+window.dataLayer=window.dataLayer||[];
+window.gtag=function(){dataLayer.push(arguments)};
+gtag('js',new Date());gtag('config',GA_ID);
+load('https://www.googletagmanager.com/gtag/js?id='+GA_ID);
+if(PIXEL_ID){
+  const f=window.fbq=function(){f.callMethod?f.callMethod.apply(f,arguments):f.queue.push(arguments)};
+  f.queue=[];f.loaded=true;f.version='2.0';
+  load('https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init',PIXEL_ID);fbq('track','PageView');
+}
+try{const s=new URLSearchParams(location.search).get('utm_source');if(s)sessionStorage.setItem('fdr-source',s)}catch(e){}
+})();
