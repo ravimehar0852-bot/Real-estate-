@@ -2,10 +2,11 @@ import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getFirestore, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 const box = document.querySelector('.cards');
+import { pull, push } from './customer.js';
 const q = new URLSearchParams(location.search);
 const savedPage = location.pathname.includes('saved-properties');
 const read = () => { try { return JSON.parse(localStorage.getItem('fdr-saved')) || []; } catch { return []; } };
-const write = v => { try { localStorage.setItem('fdr-saved', JSON.stringify(v)); } catch {} };
+const write = v => { try { localStorage.setItem('fdr-saved', JSON.stringify(v)); } catch {} push(v).catch(console.error); };
 const picked = new Map();
 const table = document.createElement('div');
 table.style.cssText = 'overflow-x:auto;margin:20px 0';
@@ -40,6 +41,7 @@ if (!savedPage) {
 const atLeast = (v, k) => !q.get(k) || Number(v) >= Number(q.get(k));
 const atMost = (v, k) => !q.get(k) || (Number(v) > 0 && Number(v) <= Number(q.get(k)));
 try {
+  await pull().catch(console.error);
   const snap = await getDocs(collection(getFirestore(initializeApp(firebaseConfig)), 'properties'));
   if (!snap.empty || savedPage) {
     const list = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(p => (savedPage ? read().includes(p.id) : p.inventory !== 'Sold')
