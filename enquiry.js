@@ -10,7 +10,7 @@ document.querySelectorAll('form').forEach(form => form.addEventListener('submit'
     email: get('input[type=email]').slice(0, 100),
     message: fields.filter(f => f.value).map(f => (f.placeholder || f.name || 'Detail') + ': ' + f.value).join('\n').slice(0, 2000),
     page: location.pathname.slice(0, 200),
-    source: (new URLSearchParams(location.search).get('utm_source') || 'Website').slice(0, 40),
+    source: (new URLSearchParams(location.search).get('utm_source') || (() => { try { return sessionStorage.getItem('fdr-source'); } catch { return ''; } })() || 'Website').slice(0, 40),
     status: 'New'
   };
   const wa = () => location.href = 'https://wa.me/919649609236?text=' + encodeURIComponent('Hello FDR Realty\n' + data.message);
@@ -23,6 +23,8 @@ document.querySelectorAll('form').forEach(form => form.addEventListener('submit'
     const db = await import(V + 'firebase-firestore.js');
     await db.addDoc(db.collection(db.getFirestore(initializeApp(firebaseConfig)), 'enquiries'), { ...data, createdAt: db.serverTimestamp() });
     form.reset();
+    window.gtag?.('event', 'generate_lead');
+    window.fbq?.('track', 'Lead');
     alert('Thank you! Our team will contact you soon.');
   } catch (err) { wa(); }
   button.disabled = false;
