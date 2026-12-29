@@ -41,4 +41,4 @@ $('login').onsubmit=e=>{e.preventDefault();signInWithEmailAndPassword(auth,$('em
 $('out').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,u=>{stop.forEach(f=>f());stop=[];$('login').hidden=!!u;$('app').hidden=!u;$('plist').replaceChildren();$('elist').replaceChildren();leads=[];
 if(u)stop=[F.onSnapshot(F.collection(db,'properties'),props,fail),F.onSnapshot(F.query(F.collection(db,'enquiries'),F.orderBy('createdAt','desc')),enquiries,fail)]});
-</script><script type="module" src="admin-projects.js"></script><script type="module" src="admin-bookings.js"></script></body></html>
+</script><script type="module" src="admin-projects.js"></script><script type="module" src="admin-bookings.js"></script><script type="module" src="admin-reports.js"></script></body></html>
