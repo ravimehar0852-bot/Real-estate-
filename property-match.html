@@ -42,6 +42,7 @@ async function toCRM(){
     const db=await import(V+'firebase-firestore.js');
     let source='Website';try{source=sessionStorage.getItem('fdr-source')||source}catch(e){}
     await db.addDoc(db.collection(db.getFirestore(initializeApp(firebaseConfig)),'enquiries'),{name:data.name.slice(0,100),phone:data.phone,email:'',message,page:'/property-match',source:source.slice(0,40),status:'New',createdAt:db.serverTimestamp()});
+    (await import('./notify.js')).notify({name:data.name,phone:data.phone,message,source});
   }catch(e){sent='';console.error(e)}
 }
 const $=id=>document.getElementById(id);
