@@ -22,6 +22,7 @@ document.querySelectorAll('form').forEach(form => form.addEventListener('submit'
     const { initializeApp } = await import(V + 'firebase-app.js');
     const db = await import(V + 'firebase-firestore.js');
     await db.addDoc(db.collection(db.getFirestore(initializeApp(firebaseConfig)), 'enquiries'), { ...data, createdAt: db.serverTimestamp() });
+    (await import('./notify.js')).notify(data);
     form.reset();
     window.gtag?.('event', 'generate_lead');
     window.fbq?.('track', 'Lead');
