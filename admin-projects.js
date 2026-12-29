@@ -9,6 +9,8 @@ const form = el('form');
 for (const [k, label] of Object.entries(fields)) form.append(el(long.includes(k) ? 'textarea' : 'input', { name: k, placeholder: label, required: k === 'name' || k === 'location', ariaLabel: label }));
 const files = { image: 'Cover photo', layout: 'Layout / Master plan photo' };
 for (const [k, label] of Object.entries(files)) form.append(el('label', {}, label, el('input', { name: k, type: 'file', accept: 'image/*' })));
+const gallery = el('input', { type: 'file', accept: 'image/*', multiple: true });
+form.append(el('label', {}, 'Aur photos (ek saath kai chun sakte hain)', gallery));
 const save = el('button', { className: 'btn dark', textContent: 'Save project' });
 form.append(save, el('button', { className: 'btn', type: 'reset', textContent: 'Clear' }));
 const list = el('div');
@@ -20,6 +22,7 @@ async function shrink(file) {
     out = c.toDataURL('image/jpeg', q); w = Math.round(w * 0.85); q = Math.max(0.5, q - 0.05); } while (out.length > 300000);
   URL.revokeObjectURL(url); return out;
 }
+const clearPhotos = async ref => { for (const d of (await F.getDocs(F.collection(ref, 'photos'))).docs) await F.deleteDoc(d.ref); };
 let edit = null, stop;
 const fail = e => alert('Error: ' + e.message);
 form.onreset = () => edit = null;
@@ -29,7 +32,11 @@ form.onsubmit = async e => {
   try {
     for (const k in fields) data[k] = form.elements[k].value.trim();
     for (const k in files) if (form.elements[k].files[0]) data[k] = await shrink(form.elements[k].files[0]);
-    if (id) await F.updateDoc(F.doc(db, 'projects', id), data); else await F.addDoc(F.collection(db, 'projects'), data);
+    const target = id ? F.doc(db, 'projects', id) : F.doc(F.collection(db, 'projects'));
+    const extra = [...gallery.files];
+    if (id) await F.updateDoc(target, data); else await F.setDoc(target, data);
+    edit = target.id;
+    for (const file of extra) await F.addDoc(F.collection(target, 'photos'), { image: await shrink(file) });
     form.reset(); alert('Project saved');
   } catch (err) { fail(err); }
   save.disabled = false;
@@ -40,6 +47,7 @@ onAuthStateChanged(getAuth(app), user => {
     const p = s.data();
     return el('div', { className: 'item' }, p.name + ' · ' + p.location, el('br'),
       el('button', { className: 'btn', textContent: 'Edit', onclick: () => { form.reset(); for (const k in fields) form.elements[k].value = p[k] || ''; edit = s.id; form.scrollIntoView(); } }),
-      el('button', { className: 'btn', textContent: 'Delete', onclick: () => confirm('Delete ' + p.name + '?') && F.deleteDoc(s.ref).catch(fail) }));
+      el('button', { className: 'btn', textContent: 'Extra photos hatayein', onclick: () => confirm('Extra photos hatayein?') && clearPhotos(s.ref).catch(fail) }),
+      el('button', { className: 'btn', textContent: 'Delete', onclick: () => confirm('Delete ' + p.name + '?') && clearPhotos(s.ref).then(() => F.deleteDoc(s.ref)).catch(fail) }));
   })), fail);
 });
