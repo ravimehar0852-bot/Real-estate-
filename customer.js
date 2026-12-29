@@ -27,8 +27,17 @@ if (form) {
     keep(saved);
   };
   onAuthStateChanged(auth, u => { form.hidden = !!u; $('me').hidden = !u; $('who').textContent = u ? u.email : ''; });
+  let signup = false;
+  $('toggle').onclick = () => {
+    signup = !signup;
+    $('signup-fields').hidden = !signup; $('register').hidden = !signup;
+    $('loginbtn').hidden = signup; $('forgot').hidden = signup;
+    $('toggle').textContent = signup ? 'Login par wapas jayein' : 'Create account';
+    msg('');
+  };
   form.onsubmit = async e => {
     e.preventDefault();
+    if (signup) return $('register').click();
     try { const c = await signInWithEmailAndPassword(auth, $('cemail').value, $('cpass').value); await after(c.user); msg(''); }
     catch { msg('Login nahi hua. Email/password check karein.'); }
   };
