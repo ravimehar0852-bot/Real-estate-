@@ -23,13 +23,32 @@ function compare() {
 }
 const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text || ''; if (cls) e.className = cls; return e; };
 const same = (a, b) => !b || String(a || '').toLowerCase().includes(b.toLowerCase());
+if (!savedPage) {
+  const form = el('form');
+  form.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:20px';
+  const control = (node, name, label) => { node.name = name; node.setAttribute('aria-label', label); node.style.cssText = 'width:100%;padding:11px;border:1px solid #dfe5d9;border-radius:10px;margin:0'; node.value = q.get(name) || ''; form.append(node); };
+  for (const [name, label, list] of [['type', 'All types', ['Residential', 'Commercial', 'Agriculture', 'Farm House']], ['stage', 'Any status', ['Ready to Move', 'Under Development']]]) {
+    const s = el('select'); s.append(new Option(label, ''), ...list.map(o => new Option(o, o))); control(s, name, label);
+  }
+  for (const [name, label] of [['location', 'Location'], ['min', 'Min budget (₹)'], ['max', 'Max budget (₹)'], ['amin', 'Min area (sq. yard)'], ['amax', 'Max area (sq. yard)'], ['rmax', 'Max rate / sq. yard'], ['approval', 'Approval (JDA, RERA)'], ['amenity', 'Amenities (park, road)']]) {
+    const i = el('input'); i.placeholder = label; if (/min|max/.test(name)) i.type = 'number'; control(i, name, label);
+  }
+  const go = el('button', 'Search', 'btn dark'); go.style.margin = '0';
+  form.append(go);
+  box.before(form);
+}
+const atLeast = (v, k) => !q.get(k) || Number(v) >= Number(q.get(k));
+const atMost = (v, k) => !q.get(k) || (Number(v) > 0 && Number(v) <= Number(q.get(k)));
 try {
   const snap = await getDocs(collection(getFirestore(initializeApp(firebaseConfig)), 'properties'));
   if (!snap.empty || savedPage) {
     const list = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(p => (savedPage ? read().includes(p.id) : p.inventory !== 'Sold')
       && same(p.location, q.get('location')) && same(p.category, q.get('type'))
       && (!q.get('min') || Number(p.price) >= Number(q.get('min')))
-      && (!q.get('max') || (p.price && Number(p.price) <= Number(q.get('max')))));
+      && (!q.get('max') || (p.price && Number(p.price) <= Number(q.get('max'))))
+      && same(p.stage, q.get('stage')) && same(p.approval, q.get('approval'))
+      && atLeast(p.area, 'amin') && atMost(p.area, 'amax') && atMost(p.rate, 'rmax')
+      && String(q.get('amenity') || '').split(',').every(a => same(p.amenities, a.trim())));
     box.replaceChildren(...list.map(p => {
       const card = el('article', '', 'property'), body = el('div', '', 'body');
       if (p.image) { const img = el('img'); img.src = p.image; img.alt = p.title; card.append(img); }
