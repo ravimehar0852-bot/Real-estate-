@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /admin
+Sitemap: https://eliteproperty-two.vercel.app/sitemap.xml
