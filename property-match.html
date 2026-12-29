@@ -31,7 +31,19 @@ const q=[
 const icons={'Family residence':'<circle cx="9" cy="29" r="5"/><path d="M9 27v13"/><circle cx="63" cy="29" r="5"/><path d="M63 27v13"/><path d="M18 40V22h36v18M14 24 36 7l22 17"/><path fill="#f7f7f1" d="M31 40V28h10v12M22 27h6v6h-6zM44 27h6v6h-6z"/>','Designer house':'<path d="M8 24 42 9l18 15z"/><path d="M12 24v16h44V24M18 29h18v11M27 29v11M44 29h7v6h-7z"/><path d="M64 40q-4-12 0-24 4 12 0 24M71 40q-3-9 0-18 3 9 0 18"/>','Furnished residence':'<path d="M10 37V25q5-3 8 1v4h28v-4q3-4 8-1v12zM15 25V16q0-3 3-3h28q3 0 3 3v9M32 13v17M14 37v3m36-3v3M65 40V14M59 40h12M59 14l3-10h6l3 10z"/>','Luxury villa':'<path d="M12 40V16m0 0q-7-5-9 2m9-2q-4-9-10-5m10 5q7-5 9 2m-9-2q4-9 10-5"/><path d="M60 40V16m0 0q-7-5-9 2m9-2q-4-9-10-5m10 5q7-5 9 2m-9-2q4-9 10-5"/><path d="M22 40V24h28v16M19 24l17-10 17 10M31 40V31a5 5 0 0 1 10 0v9M25 29v7m22-7v7"/>','Not sure yet':'<circle cx="36" cy="22" r="20"/><circle fill="#f7f7f1" cx="36" cy="22" r="16"/><path d="m46 12-6 14-14 6 6-14z"/><circle cx="36" cy="22" r="1.5"/>','pin':'<path d="M36 40S22 26 22 18a14 14 0 0 1 28 0c0 8-14 22-14 22z"/><circle fill="#f7f7f1" cx="36" cy="18" r="5"/>','money':'<path d="M16 12h40v26H16zM16 12l32-7v7M44 21h12v9H44z"/><circle cx="49" cy="25.5" r="1"/>','plan':'<path d="M12 6h48v34H12zM34 6v20H12M34 26h10m8 0h8M44 26v14"/>','school':'<path d="M14 40V20h44v20M10 20 36 6l26 14M31 40V29h10v11M20 26h5m22 0h5M36 6V2h8v4h-8"/>','work':'<path d="M12 14h48v26H12zM27 14V7h18v7M12 25h48M32 22h8v6h-8z"/>','quiet':'<path d="M48 30A16 16 0 0 1 36 4a17 17 0 1 0 22 22q-5 4-10 4zM10 40h52"/>','road':'<path d="M14 40 28 6h16l14 34zM36 10v5m0 6v6m0 6v5"/>','garden':'<circle cx="24" cy="18" r="12"/><circle cx="50" cy="22" r="9"/><path d="M24 22v18M50 24v16M8 40h58"/>'};
 const extra={location:'pin',budget:'money',size:'plan'},life={'Near schools':'school','Near work':'work','Quiet neighbourhood':'quiet','Good road access':'road','Garden or open space':'garden'};
 const iconFor=(k,o)=>icons[o==='Not sure yet'||k==='type'?o:k==='lifestyle'?life[o]:extra[k]];
-const data={};let i=0;
+const data={};let i=0,sent='';
+async function toCRM(){
+  const message=rows().map(r=>r[0]+': '+r[1]).join('\n').slice(0,2000);
+  if(sent===message)return;sent=message;
+  try{
+    const V='https://www.gstatic.com/firebasejs/10.12.0/';
+    const {firebaseConfig}=await import('./firebase-config.js');
+    const {initializeApp}=await import(V+'firebase-app.js');
+    const db=await import(V+'firebase-firestore.js');
+    let source='Website';try{source=sessionStorage.getItem('fdr-source')||source}catch(e){}
+    await db.addDoc(db.collection(db.getFirestore(initializeApp(firebaseConfig)),'enquiries'),{name:data.name.slice(0,100),phone:data.phone,email:'',message,page:'/property-match',source:source.slice(0,40),status:'New',createdAt:db.serverTimestamp()});
+  }catch(e){sent='';console.error(e)}
+}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rows=()=>[...q.map((x,n)=>[names[n],data[x[0]]]),['Name',data.name],['Phone',data.phone],['Note',data.note||'-']];
@@ -47,6 +59,7 @@ function render(){
   }else if(i===6){
     h='<h2>Check your answers</h2><p class="hint">Use Back to change anything.</p>'+summary();
   }else{
+    toCRM();
     const text='Hello FDR Realty, my property requirements:\n'+rows().map(r=>r[0]+': '+r[1]).join('\n');
     h=`<h2>Your requirements are ready</h2><p class="hint">Send them on WhatsApp so the team can suggest suitable homes.</p>${summary()}<a class="btn dark" target="_blank" rel="noopener" href="https://wa.me/919649609236?text=${encodeURIComponent(text)}">Send on WhatsApp</a> <a class="btn" href="properties.html">View properties</a>`;
   }
